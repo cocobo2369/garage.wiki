@@ -257,3 +257,67 @@ int main() {
 }
 ```
 struct sigevent를 사용하여 타이머를 설정하고, 타이머가 만료될 때 timerHandler 함수가 호출
+---
+# signal
+## 목적
+signal은 UNIX 및 UNIX 계열 운영 체제에서 사용되는 시그널을 처리하기 위한 함수입니다. 시그널은 운영 체제나 프로세스에 발생한 이벤트를 나타내는 소프트웨어 인터럽트로서, 예기치 않은 상황이나 특정 이벤트가 발생했을 때 프로세스에 알리는 메커니즘입니다.
+
+signal 함수는 다음과 같은 형식을 가집니다:
+
+```cpp
+#include <csignal>
+void (*signal(int signum, void (*handler)(int)))(int);
+```
+- signum: 처리할 시그널의 번호입니다. 예를 들어, SIGINT는 사용자에 의한 인터럽트 시그널을 나타냅니다.
+- handler: 시그널이 발생했을 때 호출될 함수(시그널 핸들러)의 포인터입니다. SIG_DFL로 설정하면 기본 동작을 수행하고, SIG_IGN으로 설정하면 시그널을 무시합니다.
+- signal 함수는 이전에 등록된 시그널 핸들러를 반환합니다. 반환된 핸들러를 저장하고 나중에 원래의 핸들러로 복원하고 싶을 때 사용할 수 있습니다.
+
+## 예제
+
+예를 들어, SIGINT 시그널을 처리하는 간단한 예제는 다음과 같습니다:
+
+```cpp
+#include <iostream>
+#include <csignal>
+#include <cstdlib>
+
+void signalHandler(int signum) {
+    std::cout << "Interrupt signal (" << signum << ") received.\n";
+    exit(signum);
+}
+
+int main() {
+    // SIGINT 시그널에 대한 핸들러 등록
+    signal(SIGINT, signalHandler);
+
+    std::cout << "Try pressing Ctrl+C to generate a SIGINT signal.\n";
+
+    // 무한 루프 대신 사용자 입력을 대기
+    std::cin.get();
+
+    return 0;
+}
+```
+이 예제에서는 signal 함수를 사용하여 SIGINT 시그널에 대한 핸들러를 등록하고 있습니다. 프로그램이 실행 중일 때 Ctrl+C를 누르면 시그널 핸들러인 signalHandler 함수가 호출되어 프로그램이 종료됩니다.
+
+## 고찰
+HW -> SW : interrupt
+Sw -> SW( = process -> process) : signal(= SW의 interrupt)
+
+내가 만든 프로그램과 운영체제 간의 통신 중 하나로 타이머를 쓰는데
+내가 만든 프로그램의 프로세스 A와
+운영체제의 프로세스 P가 있을 때
+특정 시간 후 P --> A 로의 signal을 전달하는 것이다.
+
+signal은 표라고 생각하면 쉬운데
+|signal|동작=handler|
+|---|---|
+|1|func|
+|2|func|
+|SIGUSR1|user func|
+과 같이 동작토록 하는 것이다.
+그렇기 때문에 timer를 이용할 때 signal 등록을 해주고 그 signal 발생 시 우리가 custom 한 동작을 행하도록 꾸미는 것이
+timer_create 이다.
+그리고 실제 특정 시간 간격을 설정해주고 그 시간이 끝나면 운영체제로부터 프로그램으로 signal이 전달 되었을 때 특정행동을 할 수 있게 하는 것이
+timer_settime 이다.
+timer에 signal num 대신 thread 처리를 가능하도록 할 수도 있따.
