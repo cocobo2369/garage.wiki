@@ -315,6 +315,7 @@ signal은 표라고 생각하면 쉬운데
 |1|func|
 |2|func|
 |SIGUSR1|user func|
+
 과 같이 동작토록 하는 것이다.
 그렇기 때문에 timer를 이용할 때 signal 등록을 해주고 그 signal 발생 시 우리가 custom 한 동작을 행하도록 꾸미는 것이
 timer_create 이다.
