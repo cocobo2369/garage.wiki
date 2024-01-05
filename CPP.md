@@ -36,6 +36,7 @@ int main() {
     return 0;
 }
 ```
+---
 
 # lambda function(람다 함수)
 
@@ -49,9 +50,9 @@ int main() {
 ### 3. 일반화된 알고리즘 사용 (Generic Algorithms)
   함수를 매개변수로 전달하여 일반적으로 사용 가능한 알고리즘을 작성하는 경우. 예를 들어, STL의 알고리즘 함수들은 함수나 함수 객체를 매개변수로 받아 사용함.
 
+## 예
+### 1. 콜백 함수 (Callback Functions)
 ```cpp
-Copy code
-// 콜백 함수를 사용한 예제
 void performOperation(int x, int y, int (*operation)(int, int)) {
     int result = operation(x, y);
     std::cout << "Result: " << result << std::endl;
@@ -73,8 +74,8 @@ int main() {
 }
 ```
 
+### 2. 함수 객체 (Function Objects 또는 Functors)
 ```cpp
-Copy code
 // 함수 객체를 사용한 예제
 struct AddFunctor {
     int operator()(int a, int b) const {
@@ -101,6 +102,7 @@ int main() {
 }
 ```
 
+### 3. 일반화된 알고리즘 사용 (Generic Algorithms)
 ```cpp
 #일반화된 경우
 #include <algorithm>
@@ -116,6 +118,69 @@ int main() {
     // isEven 함수를 매개변수로 전달하여 짝수만 필터링
     std::vector<int> evenNumbers;
     std::copy_if(numbers.begin(), numbers.end(), std::back_inserter(evenNumbers), isEven);
+
+    return 0;
+}
+```
+
+---
+
+#keyword friend
+
+## 목적
+클래스의 특정 함수나 클래스를 다른 클래스의 "친구(friend)"로 지정하는 데 사용. 
+해당 함수나 클래스가 친구 클래스의 private 및 protected 멤버에 접근할 수 있게 하는 권한을 부여합니다.
+
+friend 선언은 클래스의 선언 내부에 작성될 수 있고, 일반적으로 함수나 클래스를 지정합니다. friend 함수는 해당 클래스의 private 멤버에 접근할 수 있게 되며, friend 클래스는 해당 클래스의 모든 멤버에 접근할 수 있게 됩니다.
+
+예시를 통해 살펴보겠습니다:
+
+## 예
+B 클래스는 A 클래스의 private 멤버에 접근하기 위해 friend로 지정. 
+또한, displayPrivateData 함수도 friend로 지정되어 A 클래스의 private 멤버에 접근할 수 있음.
+
+```cpp
+#include <iostream>
+
+class B;  // 전방 선언
+
+class A {
+private:
+    int privateData;
+
+    // B 클래스를 friend로 지정
+    friend class B;
+
+    // 특정 함수를 friend로 지정
+    friend void displayPrivateData(const A& obj);
+
+public:
+    A(int data) : privateData(data) {}
+};
+
+class B {
+public:
+    void accessPrivateData(const A& obj) {
+        // B 클래스는 A 클래스의 private 멤버에 접근 가능
+        std::cout << "B accessing private data of A: " << obj.privateData << std::endl;
+    }
+};
+
+// friend 함수 정의
+void displayPrivateData(const A& obj) {
+    // friend 함수는 A 클래스의 private 멤버에 접근 가능
+    std::cout << "Friend function accessing private data of A: " << obj.privateData << std::endl;
+}
+
+int main() {
+    A aObject(42);
+    B bObject;
+
+    // B 클래스의 멤버 함수에서 A 클래스의 private 멤버에 접근
+    bObject.accessPrivateData(aObject);
+
+    // friend 함수에서 A 클래스의 private 멤버에 접근
+    displayPrivateData(aObject);
 
     return 0;
 }
