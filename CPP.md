@@ -125,7 +125,7 @@ int main() {
 
 ---
 
-#keyword friend
+# keyword friend
 
 ## 목적
 클래스의 특정 함수나 클래스를 다른 클래스의 "친구(friend)"로 지정하는 데 사용. 
