@@ -185,3 +185,75 @@ int main() {
     return 0;
 }
 ```
+---
+## posix_sigevent
+
+### 목적
+struct sigevent는 POSIX 시스템에서 시그널 발생 이벤트를 나타내기 위한 구조체. 
+이 구조체는 주로 타이머, 메시지 큐 및 스레드 등과 함께 사용되어 특정 이벤트가 발생할 때 알림을 받을 때 사용됨.
+
+```cpp
+struct sigevent {
+    int sigev_notify;            // 통지 방법
+    int sigev_signo;             // 통지 시그널 번호
+    union sigval sigev_value;    // 통지 값
+    void (*sigev_notify_function)(union sigval);  // 콜백 함수
+    pthread_attr_t *sigev_notify_attributes;       // 쓰레드 특성
+};
+```
+- sigev_notify: 통지 방법을 지정하는 정수 값입니다. 주로 SIGEV_NONE, SIGEV_SIGNAL, SIGEV_THREAD 중 하나의 값을 갖습니다.
+- sigev_signo: SIGEV_SIGNAL으로 설정된 경우, 이 필드는 발생한 이벤트를 알리기 위한 시그널 번호를 나타냅니다.
+- sigev_value: 통지에 사용되는 추가 값으로, sigval 유니언으로 정의되어 있습니다.
+- sigev_notify_function: SIGEV_THREAD로 설정된 경우, 콜백 함수를 지정하는 포인터입니다.
+- sigev_notify_attributes: SIGEV_THREAD로 설정된 경우, 쓰레드의 특성을 설정하는데 사용됩니다.
+
+### 예
+struct sigevent를 사용한 예시 중 하나는 타이머를 설정하여 특정 시간 간격으로 통지 받음.
+
+```cpp
+#include <iostream>
+#include <ctime>
+#include <cstdlib>
+#include <signal.h>
+#include <unistd.h>
+
+void timerHandler(union sigval sv) {
+    std::cout << "Timer expired!" << std::endl;
+}
+
+int main() {
+    struct sigevent sev;
+    timer_t timerid;
+
+    // 초기화
+    sev.sigev_notify = SIGEV_THREAD;
+    sev.sigev_notify_function = timerHandler;
+    sev.sigev_value.sival_ptr = &timerid;
+
+    // 타이머 생성 및 설정
+    if (timer_create(CLOCK_REALTIME, &sev, &timerid) == -1) {
+        perror("timer_create");
+        return 1;
+    }
+
+    struct itimerspec its;
+    its.it_value.tv_sec = 2;   // 초기 딜레이 (2초)
+    its.it_value.tv_nsec = 0;
+    its.it_interval.tv_sec = 1;  // 반복 간격 (1초)
+    its.it_interval.tv_nsec = 0;
+
+    // 타이머 설정
+    if (timer_settime(timerid, 0, &its, nullptr) == -1) {
+        perror("timer_settime");
+        return 1;
+    }
+
+    // 일시정지
+    while (true) {
+        pause();
+    }
+
+    return 0;
+}
+```
+struct sigevent를 사용하여 타이머를 설정하고, 타이머가 만료될 때 timerHandler 함수가 호출
