@@ -207,6 +207,12 @@ struct sigevent {
 - sigev_notify_function: SIGEV_THREAD로 설정된 경우, 콜백 함수를 지정하는 포인터입니다.
 - sigev_notify_attributes: SIGEV_THREAD로 설정된 경우, 쓰레드의 특성을 설정하는데 사용됩니다.
 
+
+#### sigev_value.sival_ptr
+struct sigevent에서 사용되는 필드 중 하나로, 타이머나 시그널 등의 이벤트를 처리할 때 추가 정보를 전달하기 위한 포인터입니다.
+struct sigevent는 다양한 이벤트를 처리할 수 있도록 설계된 구조체이며, 그 중 sigev_value 필드는 유연성을 제공합니다. sigev_value는 union으로 정의되어 있어 여러 종류의 값을 저장할 수 있습니다. 그 중 sival_ptr는 포인터 타입으로, 원하는 데이터의 메모리 주소를 저장할 수 있습니다.
+보통 sigev_value.sival_ptr는 사용자가 정의한 데이터를 타이머 이벤트와 관련된 핸들러 함수로 전달하기 위해 활용됩니다. 예를 들어, 타이머가 만료될 때 호출되는 핸들러 함수에서 이 포인터를 통해 사용자가 지정한 데이터나 구조체에 접근할 수 있습니다.
+
 ## 예
 struct sigevent를 사용한 예시 중 하나는 타이머를 설정하여 특정 시간 간격으로 통지 받음.
 
