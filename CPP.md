@@ -186,9 +186,9 @@ int main() {
 }
 ```
 ---
-## posix_sigevent
+# posix_sigevent
 
-### 목적
+## 목적
 struct sigevent는 POSIX 시스템에서 시그널 발생 이벤트를 나타내기 위한 구조체. 
 이 구조체는 주로 타이머, 메시지 큐 및 스레드 등과 함께 사용되어 특정 이벤트가 발생할 때 알림을 받을 때 사용됨.
 
@@ -207,7 +207,7 @@ struct sigevent {
 - sigev_notify_function: SIGEV_THREAD로 설정된 경우, 콜백 함수를 지정하는 포인터입니다.
 - sigev_notify_attributes: SIGEV_THREAD로 설정된 경우, 쓰레드의 특성을 설정하는데 사용됩니다.
 
-### 예
+## 예
 struct sigevent를 사용한 예시 중 하나는 타이머를 설정하여 특정 시간 간격으로 통지 받음.
 
 ```cpp
