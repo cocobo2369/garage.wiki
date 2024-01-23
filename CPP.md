@@ -383,6 +383,8 @@ SIGABRT는 예상치 못한 상황에서 프로그램이 중단되는 경우 디
 따라서, SIGKILL은 단순히 프로세스를 종료하는 데 사용되지만, SIGABRT는 프로세스를 종료하면서 디버깅 정보를 생성하는 데 사용됩니다. 일반적으로 SIGABRT는 프로그램 내부에서 오류를 감지한 경우에 사용되며, 개발 및 디버깅 단계에서 유용합니다.
 
 ---
+# 240123
+
 # c++에서 using A::B; 와 using B; 의 차이
 
 ```cpp
@@ -420,3 +422,192 @@ int main() {
 }
 ```
 주의할 점은 using B;를 사용할 때는 B가 어떤 네임스페이스에 속해 있는지 명확하지 않으므로, 네임스페이스 충돌이 발생할 수 있습니다. 가능하면 using A::B;와 같이 명시적으로 특정 식별자만을 가져오는 것이 좋습니다.
+
+
+---
+# 멤버함수만 있고 생성자 delete 하는  클래스
+
+
+클래스의 생성자를 삭제하고, 멤버 함수만을 가지고 있는 클래스를 만들려면 다음과 같이 할 수 있습니다. 클래스의 생성자를 삭제하려면 = delete를 사용하면 됩니다.
+
+예를 들어, 다음과 같은 클래스가 생성자를 삭제하고 멤버 함수만을 가지고 있는 예제입니다:
+
+```cpp
+#include <iostream>
+
+class Example {
+public:
+    // 멤버 함수들만 선언
+    void memberFunction1();
+    void memberFunction2(int value);
+
+    // 생성자를 삭제
+    Example() = delete;
+};
+
+// 멤버 함수들의 정의
+void Example::memberFunction1() {
+    std::cout << "Member function 1 called." << std::endl;
+}
+
+void Example::memberFunction2(int value) {
+    std::cout << "Member function 2 called with value: " << value << std::endl;
+}
+
+int main() {
+    Example obj;
+
+    // 컴파일 에러: Example 클래스의 생성자가 삭제되어 객체를 생성할 수 없음
+    // Example obj2;
+
+    obj.memberFunction1();
+    obj.memberFunction2(42);
+
+    return 0;
+}
+```
+이 예제에서 Example 클래스의 생성자를 = delete로 명시적으로 삭제하였습니다. 그러므로 Example 클래스의 객체를 생성하려고 하면 컴파일 에러가 발생합니다. 클래스의 멤버 함수들은 정상적으로 사용할 수 있습니다.
+
+
+# 이런 클래스를 만드는 이유와 용도
+
+클래스의 생성자를 삭제하고 멤버 함수만을 가지는 클래스를 만들 때는 다양한 상황에서의 유연성과 디자인 선택에 관련된 이유들이 있을 수 있습니다. 몇 가지 일반적인 상황과 그에 따른 용도에 대해 알아봅시다:
+
+정적 클래스 (Static Class): 모든 멤버 함수가 정적(static)이고 생성자가 삭제된 클래스는 주로 정적 클래스로 간주됩니다. 이런 클래스는 객체의 상태를 가지지 않고, 주로 유틸리티 함수나 도우미 함수의 모음을 제공합니다.
+
+```cpp
+class MathUtility {
+public:
+    static int add(int a, int b);
+    static int multiply(int a, int b);
+
+    // 생성자를 삭제
+    MathUtility() = delete;
+};
+
+// 사용 예시
+int result = MathUtility::add(3, 4);
+```
+
+Namespace 대용: 특정한 기능을 가진 함수들을 묶어서 네임스페이스 대용으로 사용할 수 있습니다.
+
+```cpp
+class StringManipulator {
+public:
+    static std::string reverse(const std::string& str);
+    static bool isPalindrome(const std::string& str);
+
+    // 생성자를 삭제
+    StringManipulator() = delete;
+};
+
+// 사용 예시
+std::string reversed = StringManipulator::reverse("hello");
+```
+
+
+컴파일 타임 계산: 생성자를 삭제하고 컴파일 타임에 계산되는 함수들만을 가지는 클래스는 컴파일 타임 계산에 사용될 수 있습니다.
+
+```cpp
+class CompileTimeCalculator {
+public:
+    template <int N>
+    static constexpr int square() {
+        return N * N;
+    }
+
+    // 생성자를 삭제
+    CompileTimeCalculator() = delete;
+};
+
+// 사용 예시
+constexpr int result = CompileTimeCalculator::square<5>();
+```
+
+이러한 클래스들은 주로 객체 지향 프로그래밍의 개념에서 벗어나 정적인 유틸리티 기능을 제공하거나 특정 동작을 컴파일 타임에 수행하기 위한 용도로 활용됩니다. 디자인 선택은 프로그램의 구조와 사용하는 패러다임에 따라 다르므로, 상황에 맞게 적절한 선택을 하는 것이 중요합니다.
+
+
+# namespace 안에 static 함수를 모으는 것과 생성자없는 클래스에서 static 함수를 선언하는 것의 차이
+
+namespace 안에 static 함수를 모으는 것과 생성자가 없는 클래스에서 static 함수를 선언하는 것 간에는 기능적으로 큰 차이가 없습니다. 두 가지 방법은 모두 정적(static) 함수를 논리적으로 그룹화하고 이름 충돌을 방지하기 위해 사용됩니다.
+
+namespace 안에 static 함수:
+
+```cpp
+namespace Math {
+    static int add(int a, int b) {
+        return a + b;
+    }
+
+    static int multiply(int a, int b) {
+        return a * b;
+    }
+}
+```
+
+이 방법은 Math::add(3, 4)와 같이 namespace를 통해 함수에 접근할 수 있게 합니다. namespace를 사용하여 함수들을 묶음으로서 구성함으로써 코드의 논리적인 구조를 개선할 수 있습니다.
+
+생성자가 없는 클래스에 static 함수:
+
+```cpp
+class Math {
+public:
+    static int add(int a, int b) {
+        return a + b;
+    }
+
+    static int multiply(int a, int b) {
+        return a * b;
+    }
+};
+```
+이 경우에도 Math::add(3, 4)와 같이 클래스를 통해 static 함수에 접근할 수 있습니다. 클래스를 사용하는 것은 객체 지향 프로그래밍에서 조금 더 자연스러운 구조를 제공할 수 있습니다. 또한, 클래스 내에는 public, protected, private 등의 접근 제어자를 사용하여 멤버 함수의 접근 권한을 지정할 수 있습니다.
+
+따라서, 두 방법은 기본적으로 동일한 목적을 달성하는 데 사용됩니다. 선택은 코드의 일관성, 가독성, 그리고 개발자의 개인적인 기호 등에 따라 달라질 수 있습니다. 개발 팀이나 프로젝트의 코딩 스타일에 따라서 어떤 방식을 사용할지 결정하면 됩니다.
+
+# 생성자를 삭제하는 클래스에서 private 함수를 외부에서 사용할 수 없는데, 이 경우 어떻게 사용할 수 있으며 어떤경우에 사용할 수 있는지
+
+
+생성자가 삭제된 클래스의 private 함수는 외부에서 직접 호출할 수 없습니다. 그러나 private 함수를 호출하기 위해서는 해당 클래스의 public static 함수나 friend 함수를 통해 간접적으로 호출하는 방법이 있습니다.
+
+아래는 생성자가 삭제된 클래스의 private 함수를 외부에서 호출하는 예시입니다:
+
+```cpp
+class Example {
+private:
+    // private 함수
+    static void privateFunction() {
+        std::cout << "Private function called." << std::endl;
+    }
+
+    // 생성자를 삭제
+    Example() = delete;
+
+public:
+    // public static 함수를 통해 private 함수 호출
+    static void callPrivateFunction() {
+        privateFunction();
+    }
+};
+
+int main() {
+    // 생성자가 삭제된 클래스의 private 함수 호출
+    Example::callPrivateFunction();
+
+    // 생성자가 삭제되어 객체를 직접 생성할 수 없음
+    // Example obj; // 컴파일 에러
+
+    return 0;
+}
+```
+위 예시에서 callPrivateFunction이라는 public static 함수를 통해 private 함수를 호출할 수 있습니다. 이렇게 함으로써 private 함수를 외부에서 간접적으로 사용할 수 있게 됩니다.
+
+이러한 방법을 사용하는 경우는 주로 다음과 같습니다:
+
+유틸리티 함수 호출: 클래스의 private 함수가 어떤 유틸리티나 도우미 기능을 수행하는 경우, public static 함수를 통해 이를 외부에서 호출할 수 있습니다.
+
+설정 및 초기화: private 함수가 클래스의 내부 설정이나 초기화를 담당하는 경우, public static 함수를 통해 이를 외부에서 초기화할 수 있습니다.
+
+팩토리 메서드 패턴: 생성자가 삭제된 클래스에서 객체를 생성하는 대신, 팩토리 메서드를 제공하여 객체 생성 및 초기화를 관리할 수 있습니다.
+
+이러한 경우에는 클래스의 사용 목적에 따라 public static 함수나 friend 함수를 통해 private 함수에 간접적으로 접근하는 패턴을 채택할 수 있습니다.
