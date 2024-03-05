@@ -638,3 +638,62 @@ private:
 int result = MathUtility::add(3, 4);
 ```
 이러한 클래스는 객체 지향 프로그래밍에서 객체의 인스턴스를 생성하지 않고도 유틸리티 기능을 사용할 수 있도록 하는 패턴으로 사용됩니다.
+
+
+# 240305
+##  vector를 unsigned char * buffer 와 unsigned int * buffer_len 에 채우는 예제
+> 인터페이스가 C 언어 형식을 따르는 함수의 파라미터가 unsigned char * buffer 와 unsigned int * buffer_len 가 있는데, 함수 내에서 buffer에 값을 채우고 채워진 크기를 buffer_len에 업데이트 하는 동작이 있다면 자료형이 vector인 A를 buffer와 buffer_len에 할당하는 예제
+
+C 언어 스타일의 인터페이스를 사용하는 함수에서 std::vector<unsigned char>를 unsigned char* buffer와 unsigned int* buffer_len 파라미터로 사용하여 데이터를 채우고, 채워진 크기를 buffer_len에 업데이트하는 예제를 아래와 같이 구현할 수 있습니다. 이 예제에서는 std::vector를 사용하여 메모리 관리를 자동화하고, C 스타일의 인터페이스를 통해 데이터를 전달합니다.
+
+예제 코드
+cpp
+Copy code
+#include <vector>
+#include <iostream>
+
+// 이 함수는 buffer와 buffer_len을 사용하여 데이터를 채우고, 채워진 크기를 buffer_len에 업데이트합니다.
+// buffer는 std::vector<unsigned char> 타입의 데이터를 가리키며, buffer_len은 그 크기를 나타냅니다.
+void fillData(unsigned char* buffer, unsigned int* buffer_len) {
+    // 예제 데이터
+    std::vector<unsigned char> exampleData = {0x01, 0x02, 0x03, 0x04};
+
+    // buffer_len이 nullptr이 아니라고 가정
+    if (buffer_len != nullptr) {
+        *buffer_len = exampleData.size(); // 채워진 데이터의 크기를 buffer_len에 업데이트
+    }
+
+    // buffer가 nullptr이 아니고, 충분한 크기의 공간이 있다고 가정
+    if (buffer != nullptr && *buffer_len >= exampleData.size()) {
+        // exampleData의 내용을 buffer로 복사
+        std::copy(exampleData.begin(), exampleData.end(), buffer);
+    }
+}
+
+int main() {
+    std::vector<unsigned char> myVector(4); // 충분한 크기로 초기화
+    unsigned int myVectorSize = 0; // 실제 데이터 크기
+
+    // fillData 함수 호출
+    fillData(myVector.data(), &myVectorSize);
+
+    // 업데이트된 크기로 벡터의 크기 조정
+    myVector.resize(myVectorSize);
+
+    // 결과 출력
+    std::cout << "Vector contents: ";
+    for (unsigned char byte : myVector) {
+        std::cout << static_cast<int>(byte) << " ";
+    }
+    std::cout << "\nVector size: " << myVectorSize << std::endl;
+
+    return 0;
+}
+이 예제에서 fillData 함수는 unsigned char* buffer와 unsigned int* buffer_len 파라미터를 받습니다. 함수 내에서는 예제 데이터를 buffer에 채우고, 채워진 데이터의 크기를 buffer_len에 업데이트합니다. std::vector<unsigned char>의 data() 메서드는 벡터의 내부 배열을 가리키는 포인터를 반환하므로, 이를 unsigned char* buffer 파라미터로 사용할 수 있습니다. 함수 호출 후, 벡터의 resize 메서드를 사용하여 실제 채워진 데이터 크기에 맞게 벡터의 크기를 조정합니다.
+
+이 방법은 C 언어 스타일의 인터페이스를 사용하는 동시에 C++의 std::vector를 통해 메모리 관리의 안전성과 편의성을 확보할 수 있게 해줍니다.
+
+User
+myVectorSize 변수를 사용하지 않는 방법은?
+ChatGPT
+myVectorSize 변수를 사용하지 않고 std::vector<unsigned char>의 내용을 unsigned char* buffer와 unsigned int* buffer_len 파라미터를 통해 업데이트하는 경우, 벡터의 size() 메서드를 직접 사용하여 현재 벡터의 크기를 파라미터로 전달하고, 함수 내에서 벡터의 크기를 조정할 수 있습니다. 하지만, buffer_len 파라미터가 필요 없다는 조건 하에 벡터를 직접 업데이트하는 예제를 제공하겠습니다.
