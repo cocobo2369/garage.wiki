@@ -796,3 +796,107 @@ int main() {
 위 코드에서 C 클래스는 내부적으로 std::thread를 사용하여 run 함수를 실행하고, 이 함수는 std::condition_variable을 통해 신호를 받을 때까지 대기하며 작업을 시작합니다. startTask() 함수는 run 함수 내의 대기 상태를 해제하여 작업을 시작하도록 합니다.
 
 M 클래스는 C 클래스의 인스턴스를 관리하며, A 함수와 B 함수를 통해 작업을 시작하고 다루는 로직을 구현합니다. A 함수는 C 클래스의 작업을 시작하고, B 함수는 모든 작업이 완료되었다고 가정하고 실행됩니다. 이러한 구조는 C의 스레드가 필요할 때 작업을 수행하고 다시 대기 상태로 돌아가도록 합니다.
+
+
+
+
+---
+## M 객체는 A 함수 동작 완료 후 C객체의 continuousTask 동작을 요청하고 M객체의 B함수 호출 전에 continuousTask 동작을 끊어, 그리고 B함수 동작 완료 후 continuousTask  동작을 요청하고 M객체의 AA함수 호출 전에 continuousTask 동작을 끊어, 이 때 thread는 계속 재사용 되
+
+## 기존의 설명과 예제 코드에 기반하여 M 클래스에서 요청하는 작업 흐름을 보다 명확하게 구현하겠습니다. 여기서 중요한 것은 C 객체의 스레드가 continuousTask의 실행을 시작하고 중지하는 동안 계속해서 재사용된다는 점입니다. 이를 위해 condition_variable을 사용하여 작업 실행 상태를 제어하고, 필요할 때 작업을 중단하도록 할 것입니다.
+
+아래는 수정된 예제 코드입니다. 이 코드는 M 객체의 A, B, 그리고 추가된 AA 함수 사이에서 C의 continuousTask를 제어하는 방법을 보여줍니다.
+
+```cpp
+#include <iostream>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <atomic>
+
+class C {
+private:
+    std::mutex mtx;
+    std::condition_variable cv;
+    std::atomic<bool> running;
+    std::atomic<bool> continueWork;
+
+public:
+    C() : running(true), continueWork(false) {
+        workerThread = std::thread(&C::run, this);
+    }
+
+    ~C() {
+        running = false;
+        continueWork = true;
+        cv.notify_one();
+        workerThread.join();
+    }
+
+    void startTask() {
+        continueWork = true;
+        cv.notify_one();
+    }
+
+    void stopTask() {
+        continueWork = false;
+    }
+
+    void run() {
+        while (running) {
+            std::unique_lock<std::mutex> lk(mtx);
+            cv.wait(lk, [this] { return continueWork || !running; });
+            if (!running) break;
+
+            while (continueWork) {
+                std::cout << "Running continuous task..." << std::endl;
+                std::this_thread::sleep_for(std::chrono::seconds(1));
+            }
+        }
+    }
+
+private:
+    std::thread workerThread;
+};
+
+class M {
+private:
+    C c;
+
+public:
+    M() {}
+    ~M() {}
+
+    void A() {
+        std::cout << "Function A called. Signaling continuous task to start..." << std::endl;
+        c.startTask();
+    }
+
+    void B() {
+        std::cout << "Function B called. Signaling continuous task to stop before executing B..." << std::endl;
+        c.stopTask();
+        // Execute logic specific to B here.
+        std::cout << "Executing logic in B with tasks stopped." << std::endl;
+    }
+
+    void AA() {
+        std::cout << "Function AA called. Signaling continuous task to start again after B..." << std::endl;
+        c.startTask();
+    }
+};
+
+int main() {
+    M m;
+    m.A(); // Start continuous task
+    std::this_thread::sleep_for(std::chrono::seconds(5));
+    m.B(); // Stop continuous task, execute B, then resume task
+    m.AA(); // Start continuous task again
+    std::this_thread::sleep_for(std::chrono::seconds(5));
+    m.B(); // Final cleanup, assuming an ending scenario
+
+    return 0;
+}
+```
+이 코드에서 C 클래스는 run() 메서드에서 condition_variable을 사용하여 작업의 시작과 중지를 대기하고 있습니다. M 클래스의 메서드들은 이러한 시작과 중지를 적절히 제어하여 C 객체의 continuousTask를 원하는 대로 실행하거나 중지합니다.
+
+A 함수와 AA 함수는 startTask()를 호출하여 continuousTask의 실행을 요청합니다. B 함수는 stopTask()를 호출하여 작업을 일시 중지하고, 필요한 작업을 수행한 후에 다시 시작할 수 있습니다. 이러한 방식으로 M 객체는 C 객체의 스레드를 효율적으로 재사용할 수 있습니다.
