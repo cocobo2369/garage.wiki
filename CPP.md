@@ -697,3 +697,102 @@ User
 myVectorSize 변수를 사용하지 않는 방법은?
 ChatGPT
 myVectorSize 변수를 사용하지 않고 std::vector<unsigned char>의 내용을 unsigned char* buffer와 unsigned int* buffer_len 파라미터를 통해 업데이트하는 경우, 벡터의 size() 메서드를 직접 사용하여 현재 벡터의 크기를 파라미터로 전달하고, 함수 내에서 벡터의 크기를 조정할 수 있습니다. 하지만, buffer_len 파라미터가 필요 없다는 조건 하에 벡터를 직접 업데이트하는 예제를 제공하겠습니다.
+
+
+# c++ 에서 M객체가 생성될 때 C객체의 thread가 추가로 생성되고, C객체의 함수 continuousTask 는 M객체의 특정 부분에서 시작하되 M객체가 종료 요청을 하기 전까지 반복하는 함수를 구현하는데,  M객체는 M객체의 A 함수 호출 뒤 continuousTask 동작을 요청하고 M객체의 B 함수를 호출하기 위해 continousTask 종료요청을 하고 종료를 확인한 뒤 B 함수를 실행해, continuousTask 는 여러번 호출 될 수 있고 c thread 생성 시 초기화 된 값을 유지해서 사용해야하므로 c thread는 M 생성자 호출 시 한번만 생성되고 재사용
+
+
+여러분의 요구사항에 맞추어 C 클래스의 스레드가 M 클래스의 인스턴스가 생성될 때 한 번만 시작되고, 이후에 continuousTask가 여러 번 호출될 수 있도록 스레드를 재사용하는 방법을 적용한 코드를 수정해 보겠습니다. 이 경우, C의 작업을 제어하기 위해 std::condition_variable과 std::mutex를 사용하여 스레드가 작업 유무를 대기하고 재개할 수 있도록 할 것입니다.
+
+아래는 수정된 예제 코드입니다:
+
+```cpp
+#include <iostream>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <atomic>
+#include <chrono>
+
+class C {
+private:
+    std::mutex mtx;
+    std::condition_variable cv;
+    std::atomic<bool> running;
+    bool readyForWork = false;
+
+public:
+    C() : running(true) {
+        workerThread = std::thread(&C::run, this);
+    }
+
+    ~C() {
+        stopThread();
+    }
+
+    void stopThread() {
+        running = false;
+        {
+            std::lock_guard<std::mutex> lk(mtx);
+            readyForWork = true; // Ensure that the thread wakes up to exit.
+        }
+        cv.notify_one();
+        workerThread.join();
+    }
+
+    void startTask() {
+        std::lock_guard<std::mutex> lk(mtx);
+        readyForWork = true;
+        cv.notify_one();
+    }
+
+    void run() {
+        while (running) {
+            std::unique_lock<std::mutex> lk(mtx);
+            cv.wait(lk, [this]{ return readyForWork; });
+
+            if (!running) break; // Exit if the thread is being stopped.
+
+            std::cout << "Running continuous task..." << std::endl;
+            std::this_thread::sleep_for(std::chrono::seconds(1)); // Simulate work.
+            
+            readyForWork = false; // Work done, waiting for next start command.
+        }
+    }
+
+private:
+    std::thread workerThread;
+};
+
+class M {
+private:
+    C c;
+
+public:
+    M() {}
+    ~M() {}
+
+    void A() {
+        std::cout << "Function A called. Signaling continuous task to start..." << std::endl;
+        c.startTask();
+    }
+
+    void B() {
+        std::cout << "Function B requires all tasks stopped to proceed." << std::endl;
+        // B function logic here, assuming all tasks are complete.
+    }
+};
+
+int main() {
+    M m;
+    m.A(); // M객체의 A 함수 호출, continuousTask 시작
+    std::this_thread::sleep_for(std::chrono::seconds(3)); // 예시를 위한 대기 시간.
+    m.A(); // 다시 A 함수 호출, 새로운 작업 시작
+    std::this_thread::sleep_for(std::chrono::seconds(3)); // 예시를 위한 대기 시간.
+    m.B(); // B 함수 실행, 모든 작업이 완료되었다고 가정
+    return 0;
+}
+```
+위 코드에서 C 클래스는 내부적으로 std::thread를 사용하여 run 함수를 실행하고, 이 함수는 std::condition_variable을 통해 신호를 받을 때까지 대기하며 작업을 시작합니다. startTask() 함수는 run 함수 내의 대기 상태를 해제하여 작업을 시작하도록 합니다.
+
+M 클래스는 C 클래스의 인스턴스를 관리하며, A 함수와 B 함수를 통해 작업을 시작하고 다루는 로직을 구현합니다. A 함수는 C 클래스의 작업을 시작하고, B 함수는 모든 작업이 완료되었다고 가정하고 실행됩니다. 이러한 구조는 C의 스레드가 필요할 때 작업을 수행하고 다시 대기 상태로 돌아가도록 합니다.
